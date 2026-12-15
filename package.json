@@ -8,6 +8,7 @@
     "dev": "node scripts/dev.mjs",
     "prova": "node scripts/prova.mjs",
     "build": "tsc --noEmit && tsc --noEmit -p worker && vite build",
+    "teslim": "tsc --noEmit && vite build --mode cevrimdisi",
     "test": "vitest run",
     "test:oda": "node scripts/oda-testi.mjs",
     "telefonlar": "node scripts/telefonlar.mjs"

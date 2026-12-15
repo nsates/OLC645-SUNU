@@ -87,7 +87,7 @@ class Kapak implements SceneInstance {
       const { x } = ENVELOPE_AT;
       this.ctx.rig.to({ from: [x - 1.2, 5.2, 14.5], look: [x, 2.7, 0], shift: [0.19, 0] }, d);
     }
-    this.restPen(step === 0, animate);
+    this.restPen(step, animate);
     this.runSeal(step === 2, animate);
     this.people();
   }
@@ -114,7 +114,7 @@ class Kapak implements SceneInstance {
   }
 
   update(_dt: number, time: number): void {
-    if (!this.writing && this.step_ > 0 && this.filled < this.ctx.live.people.length) this.writeNext();
+    if (!this.writing && this.step_ === 1 && this.filled < this.ctx.live.people.length) this.writeNext();
 
     const { penPose: p, seal } = this;
     this.pen.position.set(p.x, p.y, p.z);
@@ -164,11 +164,13 @@ class Kapak implements SceneInstance {
     tl.to(p, { y: 0.3, duration: 0.2 }, '>-0.02');
   }
 
-  private restPen(lying: boolean, animate: boolean): void {
-    const pose = lying
-      ? { x: -1.5, y: 0.2, z: 3.1, lean: Math.PI / 2 - 0.03, turn: 0.62, pitch: 0.77 }
-      : { x: -2.75, y: 0.5, z: -0.6, ...WRITING };
-    if (this.writing && !lying) return;
+  /** Kapakta kalem kâğıdın üstünde yatar, sınavda hazır bekler, zarfta kadrajın dışına çekilir. */
+  private restPen(step: number, animate: boolean): void {
+    if (this.writing && step === 1) return;
+    const pose =
+      step === 0
+        ? { x: -1.5, y: 0.2, z: 3.1, lean: Math.PI / 2 - 0.03, turn: 0.62, pitch: 0.77 }
+        : { x: step === 1 ? -2.75 : -10, y: 0.5, z: -0.6, ...WRITING };
     gsap.to(this.penPose, { ...pose, duration: animate ? 1.1 : 0, ease: 'power2.inOut', overwrite: true });
   }
 

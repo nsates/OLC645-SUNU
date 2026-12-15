@@ -1,4 +1,4 @@
-import { type Color, Vector3 } from 'three';
+import { type Color, MathUtils, Vector3 } from 'three';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
@@ -12,10 +12,10 @@ export class InkLines {
 
   constructor(
     private readonly segments: readonly (readonly [Vector3, Vector3])[],
-    { color, width, opacity = 1 }: { color: Color; width: number; opacity?: number },
+    { color, width }: { color: Color; width: number },
   ) {
     this.geometry.setPositions(segments.flatMap(([a, b]) => [...a.toArray(), ...b.toArray()]));
-    this.material = new LineMaterial({ color, linewidth: width, transparent: true, opacity });
+    this.material = new LineMaterial({ color, linewidth: width, transparent: true });
     this.mesh = new LineSegments2(this.geometry, this.material);
     this.mesh.frustumCulled = false;
   }
@@ -25,6 +25,8 @@ export class InkLines {
     this.mesh.visible = amount > 0.001;
     if (amount === this.grown) return;
     this.grown = amount;
+    // Çok kısa çizgiden geriye yalnızca yuvarlak uçları, yani bir leke kalır; o yüzden solarak başlar.
+    this.material.opacity = MathUtils.smoothstep(amount, 0, 0.2);
     const { data } = this.geometry.attributes.instanceEnd as unknown as { data: { array: Float32Array; needsUpdate: boolean } };
     const p = new Vector3();
     this.segments.forEach(([a, b], i) => p.lerpVectors(a, b, amount).toArray(data.array, i * 6 + 3));

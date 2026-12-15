@@ -42,7 +42,7 @@ export class NotesWindow {
     setInterval(() => this.tick(), 500);
     // Sunum sayfası yenilendiyse açık kalan pencereye yeniden bağlan. İlk sahne henüz
     // kurulmamıştır; içerik, yönetmenin ilk bildirimiyle gelir.
-    if (sessionStorage.getItem(OPEN)) this.attach(window.open('', WINDOW));
+    if (sessionStorage.getItem(OPEN)) this.reattach(window.open('', WINDOW));
   }
 
   /** false: tarayıcı pencereyi engelledi. */
@@ -55,7 +55,21 @@ export class NotesWindow {
     return this.attach(window.open('', WINDOW, 'popup,width=900,height=820'));
   }
 
-  attach(popup: Window | null): boolean {
+  /**
+   * Diskten açılan sayfa her yenilenişte ayrı bir kaynak sayılır; eski pencereye yazamaz,
+   * yalnızca kapatabilir. O zaman N ile yeniden açılır, süre kaldığı yerden sürer.
+   */
+  private reattach(popup: Window | null): void {
+    try {
+      void popup?.document;
+    } catch {
+      popup?.close();
+      return this.detach();
+    }
+    this.attach(popup);
+  }
+
+  private attach(popup: Window | null): boolean {
     if (!popup) {
       this.detach();
       return false;

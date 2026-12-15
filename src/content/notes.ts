@@ -31,7 +31,7 @@ export const NOTES: Readonly<Record<number, SceneNote>> = {
           'Herkesin cevap anahtarı ayrı ve rastgele. Kopya işe yaramaz.',
           'Geçme notu 3. Sizce kaç kişi geçer?',
         ],
-        act: 'Teslim sayısı katılan sayısına yaklaşana kadar bekle. Az telefon varsa E ile simüle öğrenci ekle.',
+        act: 'Teslim sayısı katılan sayısına yaklaşana kadar bekle. Az telefon varsa E ile simüle öğrenci ekle. Bağlantı koptuysa S ile simülasyona geç ve bunu sınıfa söyle.',
       },
       {
         say: [

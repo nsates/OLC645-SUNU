@@ -2,9 +2,21 @@
 // Yalnızca bu bilgisayarda denemek için: npm run prova -- 127.0.0.1
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { connect } from 'node:net';
 import { networkInterfaces } from 'node:os';
 
-const PORT = 8787;
+const PORT = Number(process.env.PORT ?? 8787);
+
+/** Açık kalmış başka bir sunucu varsa adresler ona gider ve bu provanın anahtarını tanımaz. */
+const busy = await new Promise((done) => {
+  const probe = connect(PORT, '127.0.0.1');
+  probe.once('connect', () => (probe.destroy(), done(true)));
+  probe.once('error', () => done(false));
+});
+if (busy) {
+  console.error(`${PORT} numaralı kapı dolu. Açık kalan provayı ya da "npm run dev" penceresini kapatıp yeniden dene.`);
+  process.exit(1);
+}
 
 /** Sanal ağ kartları (WSL, VirtualBox…) yerine gerçek Wi-Fi/Ethernet adresini seç. */
 function localAddress() {
@@ -26,7 +38,7 @@ const join = `http://${address}:${PORT}`;
 execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--logLevel', 'warn'], { stdio: 'inherit' });
 const server = spawn(
   process.execPath,
-  ['node_modules/wrangler/bin/wrangler.js', 'dev', '--ip', given ?? '0.0.0.0', '--port', String(PORT), '--log-level', 'warn', '--var', `PRESENTER_KEY:${key}`, '--var', `JOIN_URL:${join}`],
+  ['node_modules/wrangler/bin/wrangler.js', 'dev', '--ip', given ?? '0.0.0.0', '--port', String(PORT), '--log-level', 'warn', '--persist-to', '.wrangler/prova', '--var', `PRESENTER_KEY:${key}`, '--var', `JOIN_URL:${join}`],
   { stdio: 'inherit' },
 );
 console.log(`

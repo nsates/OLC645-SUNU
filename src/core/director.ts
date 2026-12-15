@@ -49,6 +49,12 @@ export class Director {
     else if (this.index > 0) void this.go(this.index - 1, this.scenes[this.index - 1]!.steps - 1);
   }
 
+  /** Kalan adımlara uğramadan komşu sahnenin başına geçer; süre azaldığında. */
+  skip(by: 1 | -1): void {
+    const index = this.index + by;
+    if (index >= 0 && index < this.scenes.length) void this.go(index);
+  }
+
   /** Sahne değişimi: sınav kitapçığında yaprak çevirmek gibi. */
   async go(index: number, step = 0): Promise<void> {
     if (this.turning) {

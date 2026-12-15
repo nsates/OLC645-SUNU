@@ -43,6 +43,11 @@ export class LiveHub {
     return this.cloud?.joinUrl ?? null;
   }
 
+  /** Sunucu yetkisi: anahtarla açılmış ve reddedilmemiş, ya da çevrimdışı kopya. */
+  get canPresent(): boolean {
+    return this.cloud ? this.cloud.status !== 'denied' : location.protocol === 'file:';
+  }
+
   get canGoLive(): boolean {
     return this.cloud !== null;
   }

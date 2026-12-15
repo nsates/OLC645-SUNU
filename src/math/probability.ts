@@ -141,6 +141,25 @@ export function expectedVariance(xs: readonly number[], ps: readonly Ratio[]): n
   return xs.reduce((s, x, i) => s + (x - mu) ** 2 * value(ps[i]!), 0);
 }
 
+/** Varyansın terimleri: (X - μ)² · P(X) */
+export function varianceTerms(xs: readonly number[], ps: readonly Ratio[]): number[] {
+  const mu = expectedValue(xs, ps);
+  return xs.map((x, i) => (x - mu) ** 2 * value(ps[i]!));
+}
+
+/** Şansla işaretleyen birinin, verilen sınavda en az `passMark` doğru yapma olasılığı. */
+export function chanceToPass(questions: number, options: number, passMark: number): Ratio {
+  let passing = 0;
+  for (let k = passMark; k <= questions; k++) passing += combinations(questions, k) * (options - 1) ** (questions - k);
+  return ratio(passing, options ** questions);
+}
+
+/** Aynı geçme oranıyla iki kat uzun sınav: 10 soru, en az 6 doğru. */
+export const LONG_EXAM = { questions: EXAM.questions * 2, passMark: EXAM.passMark * 2 } as const;
+export const longPassProbability = chanceToPass(LONG_EXAM.questions, EXAM.options, LONG_EXAM.passMark);
+
+export const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+
 export const histogramOf = (scores: readonly number[]): number[] =>
   SCORES.map((k) => scores.filter((s) => s === k).length);
 

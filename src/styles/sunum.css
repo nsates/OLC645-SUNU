@@ -91,10 +91,8 @@ strong { font-weight: 700; }
 #track { display: flex; margin-left: -0.75rem; }
 #track button { width: 2rem; height: 2.6rem; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
 #track i { width: 0.5rem; height: 1rem; background: var(--graphite); transition: height 0.3s; }
-#track button:disabled { cursor: default; }
-#track button:disabled i { background: none; box-shadow: inset 0 0 0 0.1rem var(--graphite-3); }
 #track [aria-current] i { height: 2.1rem; }
-#track button:hover:not(:disabled, [aria-current]) i { height: 1.6rem; }
+#track button:hover:not([aria-current]) i { height: 1.6rem; }
 #status { padding: 0.2rem 0.8rem; background: rgb(217 216 208 / 0.82); font-size: 1.2rem; font-weight: 600; color: var(--graphite-2); }
 #status[data-status='simulated'] { color: var(--carbon); }
 #status:is([data-status='offline'], [data-status='denied']) { color: var(--graphite); background: var(--paper); }
@@ -113,8 +111,7 @@ dialog h2 { font-size: 2.8rem; margin-bottom: 1.6rem; }
 #map ol { list-style: none; display: grid; grid-template: repeat(7, auto) / 1fr 1fr; grid-auto-flow: column; column-gap: 3rem; }
 #map button { width: 100%; display: flex; gap: 1.1rem; align-items: baseline; padding: 0.65rem 0.6rem; border: 0; background: none; font: inherit; font-size: 1.5rem; text-align: left; color: inherit; cursor: pointer; }
 #map button b { width: 2rem; text-align: right; font-weight: 700; }
-#map button:hover:not(:disabled) { background: rgb(43 45 49 / 0.08); }
-#map button:disabled { color: var(--graphite-3); cursor: default; }
+#map button:hover { background: rgb(43 45 49 / 0.08); }
 #map [aria-current] span { font-weight: 700; text-decoration: underline; text-decoration-thickness: 0.14rem; text-underline-offset: 0.3rem; }
 #help dl { display: grid; grid-template-columns: auto 1fr; gap: 0.7rem 2rem; font-size: 1.4rem; }
 #help dt { font-weight: 700; }
@@ -174,3 +171,16 @@ dialog h2 { font-size: 2.8rem; margin-bottom: 1.6rem; }
 
 .pair { display: flex; gap: 2.4rem; }
 .pair .formula { font-size: 2.2rem; white-space: nowrap; }
+
+/* ---------- Sahne 12-14 ---------- */
+
+.tick { transform: translate(-50%, 0); font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.below { transform: translate(-50%, 0.6rem); font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.below.red { color: var(--red); }
+.formula.live { font-size: 2.2rem; }
+.formula.small { font-size: 1.5rem; }
+.terms { width: 31rem; font-size: 1.75rem; }
+.terms th, .terms td { padding-block: 0.28rem; }
+.terms td:last-child { font-weight: 700; }
+.terms tfoot td { font-size: 2.1rem; color: var(--red); }
+.column .closing { font-size: 8rem; font-weight: 900; font-stretch: 66%; }

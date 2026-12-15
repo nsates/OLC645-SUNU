@@ -4,6 +4,7 @@ import { Raycaster, Timer, Vector2 } from 'three';
 import { Director } from './core/director';
 import { Hud } from './core/hud';
 import { bindInput } from './core/input';
+import { NotesWindow } from './core/notes';
 import { Overlay } from './core/overlay';
 import { Stage } from './core/stage';
 import { LiveHub } from './live/hub';
@@ -36,6 +37,7 @@ async function main(): Promise<void> {
   const live = new LiveHub(presenterKey());
   const director = new Director(SCENES, stage, overlay, live, $('page'));
   const hud = new Hud(director, live);
+  const notes = new NotesWindow(director, live);
 
   const ray = new Raycaster();
   const aim = (x: number, y: number): Raycaster => {
@@ -43,7 +45,7 @@ async function main(): Promise<void> {
     ray.setFromCamera(new Vector2((x / r.width) * 2 - 1, 1 - (y / r.height) * 2), stage.rig.camera);
     return ray;
   };
-  bindInput({ canvas, rig: stage.rig, director, live, hud, aim });
+  bindInput({ canvas, rig: stage.rig, director, live, hud, notes, aim });
   director.start();
 
   const timer = new Timer();

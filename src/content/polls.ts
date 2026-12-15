@@ -53,6 +53,20 @@ export const POLLS = {
     answer: 1,
     habit: [0.3, 0.6, 0.1],
   },
+  ortalama: {
+    kind: 'choice',
+    question: 'Bu sınava yalnızca şansla girenlerin puan ortalaması kaç olur?',
+    options: ['0,5', '1,25', '2,5', '3'],
+    answer: 1,
+    habit: [0.1, 0.35, 0.45, 0.1],
+  },
+  uzun: {
+    kind: 'choice',
+    question: 'Sınav 10 soru olsa ve geçmek için 6 doğru gerekse, şansla geçmek nasıl değişir?',
+    options: ['Kolaylaşır', 'Aynı kalır', 'Zorlaşır'],
+    answer: 2,
+    habit: [0.2, 0.4, 0.4],
+  },
 } as const satisfies Record<string, Poll>;
 
 export type PollId = keyof typeof POLLS;

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { POLLS } from '../src/content/polls';
+import * as C from '../src/math/continuous';
 import * as P from '../src/math/probability';
 
 const all = Array.from({ length: P.SHEET_COUNT }, (_, c) => P.sheetFromCode(c));
@@ -98,7 +100,48 @@ describe('olaylar', () => {
   });
 });
 
+describe('beklenen değer ve varyansın sahnedeki ayrıntıları', () => {
+  it('varyans terimleri 0,9375 eder', () => {
+    const terms = P.varianceTerms(P.SCORES, P.scoreDistribution);
+    expect(terms.reduce((a, b) => a + b, 0)).toBeCloseTo(0.9375, 12);
+  });
+  it('oylamadaki doğru seçenek hesapla aynı', () => {
+    expect(POLLS.ortalama.options[POLLS.ortalama.answer]).toBe(P.formatNumber(P.expectedValue(P.SCORES, P.scoreDistribution)));
+  });
+  it('uzun sınav: 10 soruda en az 6 doğru yaklaşık %2', () => {
+    expect(P.chanceToPass(5, 4, 3)).toEqual(P.passProbability);
+    expect(P.longPassProbability).toEqual({ n: 20686, d: 4 ** 10 });
+    expect(P.formatPercent(P.value(P.longPassProbability))).toBe('%2');
+    expect(POLLS.uzun.options[POLLS.uzun.answer]).toBe('Zorlaşır');
+  });
+});
+
+describe('Tablo 8.5 ve eğrisi', () => {
+  it('eğri her sınıfta tablodaki oranı korur', () => {
+    expect(C.GPA_TOTAL).toBe(50);
+    expect(C.GPA_EDGES).toEqual([1.35, 1.65, 1.95, 2.25, 2.55, 2.85, 3.15, 3.45, 3.75, 4.05]);
+    C.GPA.counts.forEach((n, i) => expect(P.formatNumber(C.gpaBetween(C.GPA_EDGES[i]!, C.GPA_EDGES[i + 1]!))).toBe(P.formatNumber(n / 50)));
+    expect(C.gpaBetween(C.GPA.min, C.GPA_MAX)).toBeCloseTo(1, 10);
+  });
+  it('yoğunluk negatif olmaz, alanı 1, tek noktanın alanı 0', () => {
+    let area = 0;
+    for (let i = 0; i < 2700; i++) {
+      const f = C.gpaDensity(C.GPA.min + (i + 0.5) * 0.001);
+      expect(f).toBeGreaterThanOrEqual(0);
+      area += f * 0.001;
+    }
+    expect(area).toBeCloseTo(1, 4);
+    expect(C.gpaBetween(2.5, 2.5)).toBe(0);
+  });
+});
+
 describe('kitaptaki düzeltmeler', () => {
+  it('not defterindeki diğer sayılar', () => {
+    expect(P.formatNumber((7 / 8) * (18 / 100), 2)).toBe('0,16'); // kitaptaki 7/8 ile 0,07 çıkmaz
+    expect(P.formatNumber((7 / 18) * (18 / 100), 2)).toBe('0,07');
+    expect(P.formatNumber((P.combinations(10, 7) * 3 ** 3) / 4 ** 10, 3)).toBe('0,003');
+    expect(P.formatNumber(35 / 12, 2)).toBe('2,92');
+  });
   it('zarın varyansı 35/12', () => {
     const die = [1, 2, 3, 4, 5, 6];
     const ps = die.map(() => P.ratio(1, 6));

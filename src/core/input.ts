@@ -2,6 +2,7 @@ import type { Raycaster } from 'three';
 import type { LiveHub } from '../live/hub';
 import type { Director } from './director';
 import type { Hud } from './hud';
+import type { NotesWindow } from './notes';
 import type { CameraRig } from './rig';
 
 interface Deps {
@@ -10,6 +11,7 @@ interface Deps {
   director: Director;
   live: LiveHub;
   hud: Hud;
+  notes: NotesWindow;
   aim(x: number, y: number): Raycaster;
 }
 
@@ -17,7 +19,7 @@ const ADD_COUNT = 5;
 const CLICK_SLOP = 6;
 
 /** Klavye, sunum kumandası (PageUp/PageDown) ve fare. */
-export function bindInput({ canvas, rig, director, live, hud, aim }: Deps): void {
+export function bindInput({ canvas, rig, director, live, hud, notes, aim }: Deps): void {
   const keys: Record<string, () => void> = {
     ArrowRight: () => director.next(),
     PageDown: () => director.next(),
@@ -29,6 +31,11 @@ export function bindInput({ canvas, rig, director, live, hud, aim }: Deps): void
     f: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
     b: () => hud.toggleCurtain(),
     '.': () => hud.toggleCurtain(),
+    n: () => {
+      // Sunum adresini açan bir öğrenci notları ve cevapları görmesin.
+      if (!live.canPresent) return hud.toast('Notlar, sunucu anahtarıyla açılan sunumda görünür');
+      if (!notes.toggle()) hud.toast('Tarayıcı pencereyi engelledi. Açılır pencerelere izin ver.');
+    },
     r: () => hud.askReset(),
     e: () => {
       live.addSimulated(ADD_COUNT);
@@ -53,7 +60,8 @@ export function bindInput({ canvas, rig, director, live, hud, aim }: Deps): void
       return;
     }
     e.preventDefault();
-    action();
+    if (e.shiftKey && (key === 'ArrowRight' || key === 'ArrowLeft')) director.skip(key === 'ArrowRight' ? 1 : -1);
+    else action();
   });
 
   let down: { x: number; y: number; moved: boolean; holding: boolean } | null = null;

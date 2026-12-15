@@ -1,10 +1,11 @@
 import type { LiveHub } from '../live/hub';
-import { PROGRAMME } from '../scenes';
 import type { Director } from './director';
 
 const SHORTCUTS: [string, string][] = [
   ['→ / Boşluk', 'İleri'],
   ['←', 'Geri al'],
+  ['Shift + → / ←', 'Sahneyi atla'],
+  ['N', 'Notlar penceresi, yalnızca sana görünür'],
   ['G', 'Sahne haritası'],
   ['S', 'Simülasyona geç ya da dön'],
   ['E', '5 simüle öğrenci ekle'],
@@ -88,12 +89,11 @@ export class Hud {
 
   private draw(): void {
     const { scenes, scene } = this.director;
-    const built = new Set(scenes.map((s) => s.no));
-    const button = (p: (typeof PROGRAMME)[number], body: string): string =>
-      `<button data-no="${p.no}" ${built.has(p.no) ? '' : 'disabled'} ${p.no === scene.no ? 'aria-current="step"' : ''}
+    const button = (p: (typeof scenes)[number], body: string): string =>
+      `<button data-no="${p.no}" ${p.no === scene.no ? 'aria-current="step"' : ''}
         title="${p.no}. ${p.title}" aria-label="${p.no}. ${p.title}">${body}</button>`;
-    $('track').innerHTML = PROGRAMME.map((p) => button(p, '<i></i>')).join('');
-    $('map').innerHTML = `<h2>Sahneler</h2><ol>${PROGRAMME.map(
+    $('track').innerHTML = scenes.map((p) => button(p, '<i></i>')).join('');
+    $('map').innerHTML = `<h2>Sahneler</h2><ol>${scenes.map(
       (p) => `<li>${button(p, `<b>${p.no}</b><span>${p.title}</span>`)}</li>`,
     ).join('')}</ol>`;
   }

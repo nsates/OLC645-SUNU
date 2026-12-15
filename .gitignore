@@ -1,0 +1,15 @@
+# OS / Google Drive
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Node / build output
+node_modules/
+dist/
+.vite/
+*.log
+
+# Local environment
+.env
+.env.*
+!.env.example

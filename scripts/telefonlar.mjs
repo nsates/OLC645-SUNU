@@ -2,7 +2,7 @@
 // Bağlantı koparsa gerçek telefonlar gibi aynı kimlikle geri döner.
 // Kullanım: npm run telefonlar -- [sayı] [adres]
 import { randomUUID } from 'node:crypto';
-import { choiceCount } from '../src/content/polls.ts';
+import { choiceCount, POLLS } from '../src/content/polls.ts';
 
 const count = Number(process.argv[2] ?? 30);
 const url = process.argv[3] ?? 'ws://127.0.0.1:8787/ws';
@@ -13,6 +13,7 @@ function phone() {
   let counted = false;
   let sent = false;
   let voted = null;
+  const throws = 1 + Math.floor(Math.random() * 8);
 
   const connect = () => {
     const ws = new WebSocket(url);
@@ -26,7 +27,11 @@ function phone() {
         counted = true;
         console.log(`teslim: ${++sealed}/${count}`);
       }
-      if (s.activity.kind === 'poll' && s.activity.open && s.vote === null && voted !== s.activity.id) {
+      const die = s.activity.kind === 'poll' && POLLS[s.activity.id].kind === 'die';
+      if (die && s.activity.open && !s.full && s.rolls.length < throws) {
+        later({ t: 'roll', poll: s.activity.id, nth: s.rolls.length }, 500 + Math.random() * 2000);
+      }
+      if (s.activity.kind === 'poll' && !die && s.activity.open && s.vote === null && voted !== s.activity.id) {
         voted = s.activity.id;
         later({ t: 'vote', poll: voted, choice: Math.floor(Math.random() * choiceCount(voted)) }, 500 + Math.random() * 5000);
       }

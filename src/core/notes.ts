@@ -237,10 +237,12 @@ export class NotesWindow {
     let text = `${people.length} kişi bağlı`;
     if (activity?.kind === 'test') text = `${people.length} katıldı, ${people.filter((p) => p.done).length} teslim etti`;
     if (activity?.kind === 'poll') {
-      const votes = people.flatMap((p) => (p.vote === undefined ? [] : [p.vote]));
       const poll: Poll = POLLS[activity.id];
-      const names = poll.kind === 'die' ? ['1', '2', '3', '4', '5', '6'] : poll.options.map((_, i) => 'ABCD'[i]!);
-      text = `${votes.length}/${people.length} oy. ${names.map((n, i) => `${n}: ${votes.filter((v) => v === i).length}`).join('  ')}`;
+      const die = poll.kind === 'die';
+      const votes = people.flatMap((p) => (die ? (p.rolls ?? []) : p.vote === undefined ? [] : [p.vote]));
+      const names = die ? ['1', '2', '3', '4', '5', '6'] : poll.options.map((_, i) => 'ABCD'[i]!);
+      const total = die ? `${people.filter((p) => p.rolls?.length).length}/${people.length} kişi ${votes.length} zar attı` : `${votes.length}/${people.length} oy`;
+      text = `${total}. ${names.map((n, i) => `${n}: ${votes.filter((v) => v === i).length}`).join('  ')}`;
     }
     el.textContent = text;
   }

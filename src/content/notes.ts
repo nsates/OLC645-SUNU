@@ -97,8 +97,8 @@ export const NOTES: Readonly<Record<number, SceneNote>> = {
     minutes: 3,
     steps: [
       {
-        say: ['Bir zarın 4 gelme olasılığı kaç? Herkes 1/6 diyecek. Bakalım.', 'Telefonunuzdaki zarı atın.'],
-        act: 'Zarların çoğu düşene kadar bekle.',
+        say: ['Bir zarın 4 gelme olasılığı kaç? Herkes 1/6 diyecek. Bakalım.', 'Telefonunuzdaki zarı istediğiniz kadar atın, her atış sayılır.'],
+        act: 'Yeterince zar birikene kadar bekle. Sınıf küçükse herkese birkaç kez attır.',
       },
       {
         say: ['Olasılık bir orandır: gözlenme sayısı bölü deney sayısı (7.1).', 'Kırmızı çizgi 1/6’nın olması gereken yer. Tutmadı. Zar mı hileli?'],

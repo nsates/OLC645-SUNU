@@ -15,19 +15,22 @@ interface Saved {
   /** "Teslim et"e basıldı ama oda henüz doğrulamadı. */
   sending: boolean;
   /** Verilen ama odanın henüz doğrulamadığı oy. */
-  vote: { poll: PollId; choice?: number } | null;
+  vote: { poll: PollId; choice: number } | null;
+  /** Atılan ama odanın henüz doğrulamadığı zar. */
+  roll: { poll: PollId; nth: number } | null;
 }
 
 const blank = (): (number | null)[] => Array<null>(EXAM.questions).fill(null);
 
 function load(): Saved {
+  const fresh: Saved = { id: newId(), round: '', draft: blank(), sending: false, vote: null, roll: null };
   try {
     const s = JSON.parse(localStorage.getItem(STORE) ?? '') as Saved;
-    if (typeof s.id === 'string' && Array.isArray(s.draft)) return s;
+    if (typeof s.id === 'string' && Array.isArray(s.draft)) return { ...fresh, ...s };
   } catch {
     // İlk açılış ya da gizli sekme.
   }
-  return { id: newId(), round: '', draft: blank(), sending: false, vote: null };
+  return fresh;
 }
 
 /** crypto.randomUUID yalnızca https'te vardır; yerel ağ provasında http kullanılır. */
@@ -64,7 +67,7 @@ const link = new Link(socketUrl(), {
 function receive(next: PhoneState): void {
   if (next.t !== 'state') return;
   if (next.round !== saved.round) {
-    Object.assign(saved, { round: next.round, draft: blank(), sending: false, vote: null });
+    Object.assign(saved, { round: next.round, draft: blank(), sending: false, vote: null, roll: null });
     shown = '';
   }
   if (next.answers) saved.sending = false;
@@ -72,6 +75,7 @@ function receive(next: PhoneState): void {
   // Bağlantı teslim sırasında koptuysa kâğıdı yeniden gönder; oda ikinciyi saymaz.
   if (saved.sending && next.activity.kind === 'test' && next.activity.open) submit();
   settleVote(next);
+  settleRoll(next);
   save();
   render();
 }
@@ -81,16 +85,34 @@ function settleVote({ activity, vote }: PhoneState): void {
   const waiting = saved.vote;
   if (!waiting) return;
   const current = activity.kind === 'poll' && activity.open && activity.id === waiting.poll;
-  const arrived = waiting.choice === undefined ? vote !== null : vote === waiting.choice;
-  if (!current || arrived) saved.vote = null;
+  if (!current || vote === waiting.choice) saved.vote = null;
   else if (!resent) {
     resent = true;
     say({ t: 'vote', ...waiting });
   }
 }
 
-function castVote(poll: PollId, choice?: number): void {
-  saved.vote = choice === undefined ? { poll } : { poll, choice };
+/** Zar yolda kaybolduysa aynı sıra numarasıyla yeniden gönder; oda onu iki kez saymaz. */
+function settleRoll({ activity, rolls, full }: PhoneState): void {
+  const waiting = saved.roll;
+  if (!waiting) return;
+  const current = activity.kind === 'poll' && activity.open && activity.id === waiting.poll;
+  if (!current || full || rolls.length > waiting.nth) saved.roll = null;
+  else if (!resent) {
+    resent = true;
+    say({ t: 'roll', ...waiting });
+  }
+}
+
+function castRoll(poll: PollId): void {
+  saved.roll = { poll, nth: state?.rolls.length ?? 0 };
+  resent = true;
+  save();
+  say({ t: 'roll', ...saved.roll });
+}
+
+function castVote(poll: PollId, choice: number): void {
+  saved.vote = { poll, choice };
   resent = true; // bu bağlantıda gönderildi; kopup dönersek bir kez daha denenir
   save();
   say({ t: 'vote', ...saved.vote });
@@ -117,12 +139,12 @@ function render(): void {
 
 function currentView(): { name: string; html: string } {
   if (!state) return { name: 'connecting', html: message('Sınıfa bağlanıyor…') };
-  const { activity, answers, key, vote } = state;
+  const { activity, answers, key, vote, rolls, full } = state;
 
   if (activity.kind === 'poll') {
     const poll: Poll = POLLS[activity.id];
     return poll.kind === 'die'
-      ? { name: `poll-${activity.id}-${vote}-${activity.open}`, html: die(poll.question, vote, activity.open) }
+      ? { name: `poll-${activity.id}-${rolls.length}-${activity.open}-${full}`, html: die(poll.question, rolls, activity.open, full) }
       : { name: `poll-${activity.id}-${activity.open}`, html: choices(poll, vote, activity.open) };
   }
 
@@ -174,26 +196,34 @@ const dieFace = (face: number): string =>
   `<svg class="die" viewBox="0 0 100 100" role="img" aria-label="${face + 1}"><rect x="4" y="4" width="92" height="92" rx="18"/>
     ${PIPS[face]!.map((c) => `<circle cx="${26 + (c % 3) * 24}" cy="${26 + Math.floor(c / 3) * 24}" r="8.5"/>`).join('')}</svg>`;
 
-function die(question: string, vote: number | null, open: boolean): string {
-  if (vote !== null) {
-    return `<div class="wait roll">${dieFace(vote)}<h1>${vote + 1} geldi.</h1><p class="lead">Zarın ekrandaki yığına düştü.</p></div>`;
+function die(question: string, rolls: number[], open: boolean, full: boolean): string {
+  const last = rolls.at(-1);
+  const canRoll = open && !full;
+  if (last === undefined && !canRoll) return message('Zarlar atıldı.', 'Sonuçlar ekranda.');
+  const waiting = saved.roll !== null;
+  const button = canRoll
+    ? `<button data-roll ${waiting ? 'disabled' : ''}>${waiting ? 'Atılıyor…' : last === undefined ? 'Zarı at' : 'Bir daha at'}</button>`
+    : '';
+  if (last === undefined) {
+    return `<div class="wait roll"><h1>${question}</h1><p class="lead">İstediğin kadar atabilirsin. Her atış sayılır.</p></div>${button}`;
   }
-  return open
-    ? `<div class="wait roll"><h1>${question}</h1><p class="lead">Herkes bir kez atıyor.</p></div><button data-roll>Zarı at</button>`
-    : message('Zarlar atıldı.', 'Sonuçlar ekranda.');
+  const note = canRoll ? 'Hepsi ekrandaki yığında.' : full ? 'Masa doldu, yeni zar alınmıyor.' : 'Atışlar bitti, sonuçlar ekranda.';
+  return `<div class="wait roll">${dieFace(last)}<h1>${last + 1} geldi.</h1><p class="lead">${rolls.length} zar attın. ${note}</p></div>${button}`;
 }
 
 function bindPoll(): void {
   if (state?.activity.kind !== 'poll') return;
   const { id, open } = state.activity;
   // Yeni oylama açıldığında cebe girmiş telefonu haber ver (destekleyen telefonlarda).
-  if (open && state.vote === null) navigator.vibrate?.(60);
+  if (open && state.vote === null && state.rolls.length === 0) navigator.vibrate?.(60);
   sheet.querySelector('form')?.addEventListener('change', (e) => castVote(id, Number((e.target as HTMLInputElement).value)));
-  sheet.querySelector<HTMLButtonElement>('[data-roll]')?.addEventListener('click', (e) => {
-    const button = e.currentTarget as HTMLButtonElement;
+  const button = sheet.querySelector<HTMLButtonElement>('[data-roll]');
+  // Klavyeyle atan, her atıştan sonra düğmeyi yeniden aramasın.
+  if (state.rolls.length > 0) button?.focus({ preventScroll: true });
+  button?.addEventListener('click', () => {
     button.disabled = true;
     button.textContent = 'Atılıyor…';
-    castVote(id);
+    castRoll(id);
   });
 }
 

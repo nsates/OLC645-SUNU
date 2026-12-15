@@ -52,6 +52,10 @@ it('önceki oylamanın oyları yeni oylamaya sayılmaz', () => {
   expect(hub.people.every((p) => p.vote === undefined)).toBe(true);
   fromRoom(room(poll('sira'), [0, 1, 1])); // yolda kalmış eski durum
   expect(hub.people.every((p) => p.vote === undefined)).toBe(true);
-  fromRoom(room(poll('zar', true), [5, 2, 3]));
-  expect(hub.people.map((p) => p.vote)).toEqual([5, 2, 3]);
+  const rolls = [[5, 2, 3], [], [0]];
+  fromRoom({ t: 'room', activity: poll('zar', true), joinUrl: null, people: rolls.map((r, i) => ({ seat: i + 1, done: false, rolls: r })) });
+  expect(hub.people.map((p) => p.rolls)).toEqual(rolls);
+
+  hub.setActivity(poll('sira', true));
+  expect(hub.people.every((p) => p.rolls === undefined)).toBe(true);
 });

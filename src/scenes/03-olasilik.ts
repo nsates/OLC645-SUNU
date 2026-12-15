@@ -4,6 +4,7 @@ import type { Label } from '../core/overlay';
 import { PALETTE } from '../core/palette';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../core/scene';
 import { frac, tex } from '../core/tex';
+import { MAX_ROLLS } from '../content/polls';
 import { DIE, EXAM, formatNumber, pRight, probabilityOf, value } from '../math/probability';
 import { Dice, facing } from '../props/dice';
 import { InkLines } from '../props/ink';
@@ -21,9 +22,20 @@ const FACE = 4;
 const THEORY = probabilityOf(new Set([FACE]), DIE);
 const FACES = [...DIE];
 
-const TOTAL = 1920;
+const TOTAL = MAX_ROLLS;
 const SPACING = 1.62;
 const columnX = (face: number): number => (face - 3.5) * SPACING;
+
+/** Sınıfın attığı zarlar: sütun doldukça yan yana daha çok zar dizilir, böylece zarlar okunur kalır. */
+const STACK = { size: 1.1, width: 1.4, height: 6 };
+const stackSize = (across: number, tallest: number): number =>
+  Math.min(STACK.size, STACK.width / across, STACK.height / Math.ceil(tallest / across));
+/** Zarı en büyük gösteren diziliş */
+function stackAcross(tallest: number): number {
+  let best = 1;
+  for (let n = 2; n <= 12; n++) if (stackSize(n, tallest) > stackSize(best, tallest)) best = n;
+  return best;
+}
 
 /** Yığın: 4×4 tabanlı sütunlar. Kule: 8×8 tabanlı tek sütun. */
 const PILE = { side: 4, size: 0.275 };
@@ -36,7 +48,7 @@ const CHART = { w: 340, h: 150, left: 34, bottom: 24, top: 8, max: 0.5 };
 const html = `
   <section class="column" data-on="0">
     <h2>Bir zarın ${FACE} gelme olasılığı kaçtır?</h2>
-    <p>Telefonundaki zarı at. Ekrana düşen her zar birinizin.</p>
+    <p>Telefonundaki zarı istediğin kadar at. Her atış yığına eklenir.</p>
     <p class="count"><b data-count>0</b> zar atıldı</p>
   </section>
   <section class="column" data-on="1">
@@ -91,7 +103,10 @@ class Olasilik implements SceneInstance {
   private readonly rulerEnds: [Label, Label];
   private readonly shares: Label[];
   private readonly t = { small: 0, pour: 0, tower: 0, focus: 0, line: 0 };
-  private size = 1.1;
+  private size = STACK.size;
+  private tallest = 0;
+  /** Sütunların eni; `mix` eski dizilişten yenisine geçiş */
+  private readonly stack = { was: 1, now: 1, mix: 1 };
   private now = 0;
   private landed = 0;
   private drawn = -1;
@@ -143,16 +158,18 @@ class Olasilik implements SceneInstance {
 
   people(): void {
     const { live, overlay } = this.ctx;
-    const voted = live.people.filter((p) => p.vote !== undefined);
-    const current = new Map(voted.map((p) => [`${p.simulated ? 's' : 'g'}${p.seat}`, p.vote! + 1]));
+    const thrown = live.people.flatMap((p) =>
+      (p.rolls ?? []).map((v, nth) => ({ id: `${p.simulated ? 's' : 'g'}${p.seat}-${nth}`, face: v + 1, simulated: p.simulated === true })),
+    );
+    const current = new Map(thrown.map((r) => [r.id, r.face]));
     for (let i = this.rolls.length - 1; i >= 0; i--) {
       const { id, face } = this.rolls[i]!;
       if (current.get(id) !== face) this.rolls.splice(i, 1);
     }
     const known = new Set(this.rolls.map((r) => r.id));
-    for (const p of voted) {
-      const id = `${p.simulated ? 's' : 'g'}${p.seat}`;
-      if (!known.has(id)) this.rolls.push({ id, face: p.vote! + 1, simulated: p.simulated === true, born: this.step_ === 0 ? this.now : -10 });
+    for (const r of thrown) {
+      if (this.rolls.length >= TOTAL) break;
+      if (!known.has(r.id)) this.rolls.push({ ...r, born: this.step_ === 0 ? this.now : -10 });
     }
     this.count();
 
@@ -164,9 +181,9 @@ class Olasilik implements SceneInstance {
       : '';
   }
 
-  update(_dt: number, time: number): void {
+  update(dt: number, time: number): void {
     this.now = time;
-    this.arrange();
+    this.arrange(dt);
     this.annotate();
   }
 
@@ -185,6 +202,7 @@ class Olasilik implements SceneInstance {
       seen.set(f, n + 1);
       return n;
     });
+    this.tallest = Math.max(...FACES.map((f) => this.rolls.filter((r) => r.face === f).length));
     const before = new Map<number, number>();
     let sum = 0;
     for (const f of FACES) {
@@ -200,17 +218,24 @@ class Olasilik implements SceneInstance {
   }
 
   private readonly at = new Vector3();
+  private readonly next = new Vector3();
   private readonly goal = new Vector3();
   private readonly turn = new Quaternion();
   private readonly spin = new Quaternion();
   private readonly tint = new Color();
 
-  private arrange(): void {
-    const { t, rolls } = this;
+  private arrange(dt: number): void {
+    const { t, rolls, stack } = this;
     const first = Math.max(rolls.length, 1);
-    const tallest = Math.max(5, ...FACES.map((f) => rolls.filter((r) => r.face === f).length));
-    this.size += (Math.min(1.1, 6 / tallest) - this.size) * 0.12;
-    const growth = Math.log(TOTAL / first);
+    if (stack.mix === 1) {
+      stack.was = stack.now;
+      stack.now = stackAcross(this.tallest);
+      if (stack.now !== stack.was) stack.mix = 0;
+    }
+    stack.mix = Math.min(1, stack.mix + dt / 0.6);
+    const mix = MathUtils.smoothstep(stack.mix, 0, 1);
+    this.size += (stackSize(stack.now, this.tallest) - this.size) * 0.12;
+    const growth = Math.log(TOTAL / first) || 1;
 
     let landed = 0;
     let visible = 0;
@@ -237,7 +262,7 @@ class Olasilik implements SceneInstance {
       );
       let scale: number = size;
       if (t.small < 1) {
-        this.at.set(columnX(face), (n + 0.5) * this.size * 1.02, 0);
+        this.inStack(this.at, face, n, stack.was).lerp(this.inStack(this.next, face, n, stack.now), mix);
         this.goal.lerpVectors(this.at, this.goal, t.small);
         scale = MathUtils.lerp(this.size, size, t.small);
       }
@@ -274,13 +299,19 @@ class Olasilik implements SceneInstance {
     this.landed = landed;
   }
 
+  private inStack(out: Vector3, face: number, n: number, across: number): Vector3 {
+    const s = this.size * 1.02;
+    return out.set(columnX(face) + ((n % across) - (across - 1) / 2) * s, (Math.floor(n / across) + 0.5) * s, 0);
+  }
+
   private annotate(): void {
     const { t, landed } = this;
     const columns = t.tower < 0.05;
     this.feet.forEach((l) => (l.on = columns));
     this.feet[FACE - 1]!.el.classList.toggle('pass', t.focus > 0.5 || this.step_ === 2);
 
-    const classLine = (landed / 6) * this.size * 1.02;
+    const across = MathUtils.lerp(this.stack.was, this.stack.now, this.stack.mix);
+    const classLine = (landed / 6 / across) * this.size * 1.02;
     const pileLine = (landed / 6 / PILE.side ** 2) * PILE.size;
     this.line.mesh.position.y = MathUtils.lerp(classLine, pileLine, t.small);
     this.line.grow(columns ? t.line : 0);

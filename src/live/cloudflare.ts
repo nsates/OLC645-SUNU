@@ -4,7 +4,7 @@ import { Link, socketUrl } from './socket';
 
 export type CloudStatus = 'connecting' | 'online' | 'offline' | 'denied';
 
-const withoutVote = ({ vote: _, ...person }: Person): Person => person;
+const withoutVote = ({ vote: _, rolls: __, ...person }: Person): Person => person;
 
 /** Sunucu ekranının gerçek telefonlara bağlantısı. */
 export class CloudflareRoom implements RoomSource {

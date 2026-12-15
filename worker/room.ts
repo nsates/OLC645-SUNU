@@ -13,7 +13,7 @@ import {
   type PhoneState,
   type PresenterState,
 } from '../src/live/protocol';
-import { choiceCount, POLLS, type PollId } from '../src/content/polls';
+import { choiceCount, MAX_ROLLS, POLLS, type PollId } from '../src/content/polls';
 import type { Env } from './index';
 
 interface Participant {
@@ -21,6 +21,7 @@ interface Participant {
   key: number[];
   answers: number[] | null;
   votes: Partial<Record<PollId, number>>;
+  rolls: number[];
 }
 
 type Socket = { role: 'guest' } | { role: 'phone'; id: string } | { role: 'presenter' };
@@ -43,7 +44,7 @@ export class Room extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
     void ctx.blockConcurrencyWhile(async () => {
       const stored = await ctx.storage.list<Participant>({ prefix: PREFIX });
-      for (const [k, p] of stored) this.participants.set(k.slice(PREFIX.length), { ...p, votes: p.votes ?? {} });
+      for (const [k, p] of stored) this.participants.set(k.slice(PREFIX.length), { ...p, votes: p.votes ?? {}, rolls: p.rolls ?? [] });
       this.activity = (await ctx.storage.get<Activity>('activity')) ?? { kind: 'idle' };
       this.round = (await ctx.storage.get<string>('round')) ?? this.newRound();
     });
@@ -72,6 +73,7 @@ export class Room extends DurableObject<Env> {
     if (msg.t === 'hello' && who.role !== 'presenter') return this.join(ws, msg.id);
     if (msg.t === 'submit' && who.role === 'phone') return this.submit(ws, who.id, msg.answers);
     if (msg.t === 'vote' && who.role === 'phone') return this.vote(ws, who.id, msg.poll, msg.choice);
+    if (msg.t === 'roll' && who.role === 'phone') return this.roll(ws, who.id, msg.poll, msg.nth);
 
     // Bundan sonrası yalnızca anahtarı doğrulanmış sunucu içindir.
     if (who.role !== 'presenter') return;
@@ -98,7 +100,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private enrol(id: string): void {
-    this.save(id, { seat: this.participants.size + 1, key: randomKey(), answers: null, votes: {} });
+    this.save(id, { seat: this.participants.size + 1, key: randomKey(), answers: null, votes: {}, rolls: [] });
   }
 
   /** Aynı kâğıt iki kez gelirse ilki geçerlidir; telefon koptuktan sonra yeniden gönderebilir. */
@@ -112,20 +114,40 @@ export class Room extends DurableObject<Env> {
     this.tellPhone(ws, id);
   }
 
-  /** Oylama açıkken oy değiştirilebilir, son oy geçerlidir. Zar bir kez atılır. */
+  /** Oylama açıkken oy değiştirilebilir, son oy geçerlidir. */
   private vote(ws: WebSocket, id: string, poll: unknown, choice: unknown): void {
     const p = this.participants.get(id);
     const { activity } = this;
     // Oylama kimliği mesajda da gelir: geç kalan bir oy sonraki soruya yazılmasın.
-    if (p && activity.kind === 'poll' && activity.open && activity.id === poll) {
+    if (p && activity.kind === 'poll' && activity.open && activity.id === poll && POLLS[activity.id].kind === 'choice') {
       const before = p.votes[activity.id];
-      const next = POLLS[activity.id].kind === 'die' ? (before ?? rollDie()) : choice;
-      if (typeof next === 'number' && Number.isInteger(next) && next >= 0 && next < choiceCount(activity.id) && next !== before) {
-        this.save(id, { ...p, votes: { ...p.votes, [activity.id]: next } });
+      if (typeof choice === 'number' && Number.isInteger(choice) && choice >= 0 && choice < choiceCount(activity.id) && choice !== before) {
+        this.save(id, { ...p, votes: { ...p.votes, [activity.id]: choice } });
         this.tellPresenters();
       }
     }
     this.tellPhone(ws, id);
+  }
+
+  /** Herkes istediği kadar atar. Sırası tutmayan atış, yolda iki kez gelmiş bir mesajdır. */
+  private roll(ws: WebSocket, id: string, poll: unknown, nth: unknown): void {
+    const p = this.participants.get(id);
+    if (p && this.rolling && this.activity.kind === 'poll' && this.activity.open && this.activity.id === poll && nth === p.rolls.length && !this.full) {
+      this.save(id, { ...p, rolls: [...p.rolls, rollDie()] });
+      this.tellPresenters();
+      if (this.full) return this.tellPhones();
+    }
+    this.tellPhone(ws, id);
+  }
+
+  private get rolling(): boolean {
+    return this.activity.kind === 'poll' && POLLS[this.activity.id].kind === 'die';
+  }
+
+  private get full(): boolean {
+    let total = 0;
+    for (const p of this.participants.values()) total += p.rolls.length;
+    return total >= MAX_ROLLS;
   }
 
   private voteOf(p: Participant | undefined): number | undefined {
@@ -142,6 +164,8 @@ export class Room extends DurableObject<Env> {
       // Anahtar, mühür açılmadan telefona hiç gitmez.
       key: this.activity.kind === 'reveal' && p?.answers ? p.key : null,
       vote: this.voteOf(p) ?? null,
+      rolls: this.rolling ? (p?.rolls ?? []) : [],
+      full: this.rolling && this.full,
     };
     this.send(ws, state);
   }
@@ -195,6 +219,7 @@ export class Room extends DurableObject<Env> {
         seat: p.seat,
         done: p.answers !== null,
         ...(this.voteOf(p) !== undefined ? { vote: this.voteOf(p) } : {}),
+        ...(this.rolling ? { rolls: p.rolls } : {}),
         ...(open && p.answers ? { paper: { answers: p.answers, key: p.key } } : {}),
       }));
     return { t: 'room', activity: this.activity, people, joinUrl: this.env.JOIN_URL ?? null };

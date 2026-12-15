@@ -69,11 +69,14 @@ export const POLLS = {
   },
 } as const satisfies Record<string, Poll>;
 
+/** Sınıfın birlikte atabileceği zar sayısı; 3. sahnenin çizebildiği kadar. */
+export const MAX_ROLLS = 1920;
+
 export type PollId = keyof typeof POLLS;
 
 export const isPollId = (x: unknown): x is PollId => typeof x === 'string' && Object.hasOwn(POLLS, x);
 
-/** Oylar 0'dan başlayan sıra numarasıdır; zarda 0, bir gelmesi demektir. */
+/** Oylar ve zarlar 0'dan başlayan sıra numarasıdır; zarda 0, bir gelmesi demektir. */
 export function choiceCount(id: PollId): number {
   const poll: Poll = POLLS[id];
   return poll.kind === 'die' ? 6 : poll.options.length;

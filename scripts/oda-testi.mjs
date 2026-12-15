@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { MAX_ROLLS } from '../src/content/polls.ts';
 
 const PORT = 8799;
 const KEY = randomUUID();
@@ -154,22 +155,47 @@ try {
 
   await open('zar');
   assert.deepEqual(boss.last.activity, { kind: 'poll', id: 'zar', open: true });
-  assert.equal(votes().length, 0);
-  await Promise.all(voters.map((p) => p.say({ t: 'vote', poll: 'zar' })));
-  await until(() => votes().length === voters.length, 'zarlar atıldı');
-  const rolled = voters.map((p) => p.last.vote);
-  await Promise.all(voters.map((p) => p.say({ t: 'vote', poll: 'zar', choice: 5 })));
+  const rolls = () => boss.last.people.flatMap((p) => p.rolls ?? []);
+  assert.equal(votes().length + rolls().length, 0);
+  const THROWS = 4;
+  for (let nth = 0; nth < THROWS; nth++) {
+    // Her atış iki kez gönderilir: bağlantısı kopan telefonun yeniden denemesi gibi.
+    await Promise.all(voters.flatMap((p) => [0, 1].map(() => p.say({ t: 'roll', poll: 'zar', nth }))));
+    await until(() => voters.every((p) => p.last.rolls.length === nth + 1), `${nth + 1}. atış`);
+  }
+  for (const nth of [0, 99, -1, '4', null]) await voters[0].say({ t: 'roll', poll: 'zar', nth });
+  await voters[0].say({ t: 'roll', poll: 'sira', nth: THROWS });
+  await voters[0].say({ t: 'vote', poll: 'zar', choice: 5 });
   await sleep(200);
-  assert.deepEqual(voters.map((p) => p.last.vote), rolled);
-  assert(rolled.every((v) => Number.isInteger(v) && v >= 0 && v < 6) && new Set(rolled).size > 2);
-  ok('zarı oda attı, herkes bir kez attı, sonuç telefondan değiştirilemedi');
+  assert.equal(rolls().length, voters.length * THROWS);
+  assert.equal(votes().length, 0);
+  assert(rolls().every((v) => Number.isInteger(v) && v >= 0 && v < 6) && new Set(rolls()).size === 6);
+  ok('herkes dört zar attı, hepsi eklendi; yinelenen ve geçersiz atışlar sayılmadı');
+
+  voters[0].ws.close();
+  voters[0] = await phone(voters[0].id);
+  await until(() => voters[0].last, 'zar atan telefon geri döndü');
+  assert.equal(voters[0].last.rolls.length, THROWS);
+  await open('zar', false);
+  await voters[0].say({ t: 'roll', poll: 'zar', nth: THROWS });
+  await sleep(200);
+  assert.equal(voters[0].last.rolls.length, THROWS);
+  ok('kopup dönen telefonun zarları yerinde, kapanan oylamada zar atılamadı');
+
+  await open('zar');
+  const left = MAX_ROLLS - rolls().length;
+  for (let i = 0; i < left + 5; i++) await voters[1].say({ t: 'roll', poll: 'zar', nth: THROWS + i });
+  await until(() => voters.every((p) => p.last.full), 'masa doldu', 30000);
+  await sleep(200);
+  assert.equal(rolls().length, MAX_ROLLS);
+  ok(`masa ${MAX_ROLLS} zarda doldu, fazlası alınmadı`);
   await open('sira', false);
   assert.equal(voters[0].last.vote, 1);
   ok('önceki oylamaya dönünce oylar yerinde');
 
-  const round = phones[3].last.round;
+  const round = voters[1].last.round;
   await boss.say({ t: 'reset' });
-  await until(() => phones[3].last.round !== round && phones[3].last.answers === null, 'sıfırlandı');
+  await until(() => voters[1].last.round !== round && voters[1].last.answers === null, 'sıfırlandı');
   await until(() => done(boss) === 0, 'cevaplar silindi');
   // phones[2] kapandı, yerine back geldi; ayrıca geç kalan var.
   await until(() => boss.last.people.length === N + 1, 'bağlı telefonlar yeni tura alındı');

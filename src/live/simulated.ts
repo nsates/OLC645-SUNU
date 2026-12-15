@@ -9,6 +9,9 @@ interface SimStudent {
   joined: boolean;
   done: boolean;
   votes: Partial<Record<PollId, number>>;
+  rolls: number[];
+  /** Kaç zar atacağı */
+  eager: number;
 }
 
 /** İnsanlar rastgele işaretlerken ortadaki seçenekleri kayırır; simülasyon da öyle yapar. */
@@ -18,11 +21,6 @@ function pick(weights: readonly number[]): number {
   let r = Math.random();
   for (let i = 0; i < weights.length; i++) if ((r -= weights[i]!) < 0) return i;
   return weights.length - 1;
-}
-
-function simulatedVote(id: PollId): number {
-  const poll: Poll = POLLS[id];
-  return poll.kind === 'die' ? rollDie() : pick(poll.habit);
 }
 
 /** İnternetsiz çalışan oda: öğrenciler zamanla katılır, işaretler ve teslim eder. */
@@ -47,6 +45,7 @@ export class SimulatedRoom implements RoomSource {
         done: s.done,
         simulated: true,
         ...(voteOf(s) !== undefined ? { vote: voteOf(s) } : {}),
+        ...(activity.kind === 'poll' && POLLS[activity.id].kind === 'die' ? { rolls: [...s.rolls] } : {}),
         ...(open && s.done ? { paper: { answers: s.answers, key: s.key } } : {}),
       }));
   }
@@ -59,6 +58,8 @@ export class SimulatedRoom implements RoomSource {
       joined: false,
       done: false,
       votes: {},
+      rolls: [],
+      eager: 1 + Math.floor(Math.random() * 5),
     }));
     this.students.push(...fresh);
     this.schedule();
@@ -106,11 +107,19 @@ export class SimulatedRoom implements RoomSource {
   }
 
   private schedulePoll(id: PollId, open: boolean): void {
+    const poll: Poll = POLLS[id];
     for (const s of this.students) {
       s.joined = true;
-      if (s.votes[id] !== undefined) continue;
-      if (open) this.later(600 + Math.random() * 6000, () => (s.votes[id] = simulatedVote(id)));
-      else s.votes[id] = simulatedVote(id);
+      const start = 600 + Math.random() * 6000;
+      if (poll.kind === 'die') {
+        for (let i = s.rolls.length, wait = start; i < s.eager; i++, wait += 900 + Math.random() * 900) {
+          if (open) this.later(wait, () => s.rolls.push(rollDie()));
+          else s.rolls.push(rollDie());
+        }
+      } else if (s.votes[id] === undefined) {
+        if (open) this.later(start, () => (s.votes[id] = pick(poll.habit)));
+        else s.votes[id] = pick(poll.habit);
+      }
     }
     this.listener();
   }

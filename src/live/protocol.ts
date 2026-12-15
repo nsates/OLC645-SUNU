@@ -21,6 +21,8 @@ export interface Person {
   simulated?: boolean;
   /** Etkin oylamadaki oyu. */
   vote?: number;
+  /** Etkin zar oylamasında attığı bütün zarlar, atış sırasıyla. */
+  rolls?: number[];
   /** Yalnızca mühür açıldığında dolu gelir. */
   paper?: Paper;
 }
@@ -34,8 +36,9 @@ export interface Paper {
 export type PhoneMessage =
   | { t: 'hello'; id: string }
   | { t: 'submit'; answers: number[] }
-  /** Zarda `choice` gönderilmez; sonucu oda belirler. */
-  | { t: 'vote'; poll: PollId; choice?: number };
+  | { t: 'vote'; poll: PollId; choice: number }
+  /** Sonucu oda belirler. `nth` kaçıncı atış olduğudur (0'dan); yeniden gönderilen atış iki kez sayılmaz. */
+  | { t: 'roll'; poll: PollId; nth: number };
 
 /** Sunucu ekranından odaya */
 export type PresenterMessage =
@@ -53,6 +56,10 @@ export interface PhoneState {
   key: number[] | null;
   /** Etkin oylamadaki oyu. */
   vote: number | null;
+  /** Zar oylamasında şimdiye kadar attıkları. */
+  rolls: number[];
+  /** Sınıf birlikte MAX_ROLLS zar attı; yeni zar alınmaz. */
+  full: boolean;
 }
 
 /** Odadan sunucu ekranına */

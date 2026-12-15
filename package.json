@@ -1,0 +1,31 @@
+{
+  "name": "sans-sinavi",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Şans Sınavı: Olasılık konulu etkileşimli 3B sunu (OLC 645)",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "prova": "node scripts/prova.mjs",
+    "build": "tsc --noEmit && tsc --noEmit -p worker && vite build",
+    "test": "vitest run",
+    "test:oda": "node scripts/oda-testi.mjs",
+    "telefonlar": "node scripts/telefonlar.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "gsap": "^3.15.1",
+    "katex": "^0.19.1",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "@types/katex": "^0.16.8",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

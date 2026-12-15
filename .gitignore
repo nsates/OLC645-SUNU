@@ -13,3 +13,7 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Cloudflare local state and secrets
+.wrangler/
+.dev.vars

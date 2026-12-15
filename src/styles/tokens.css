@@ -1,0 +1,14 @@
+@import '@fontsource-variable/archivo/wdth.css';
+
+:root {
+  --paper: #fbf7ec;
+  --paper-edge: #e4dcc6;
+  --desk: #d9d8d0;
+  --graphite: #2b2d31;
+  --graphite-2: #53565c;
+  --graphite-3: #8a8c90;
+  --rule: #b9b6aa;
+  --red: #c9202c;
+  --carbon: #44648a;
+  --sans: 'Archivo Variable', 'Archivo', 'Segoe UI', sans-serif;
+}

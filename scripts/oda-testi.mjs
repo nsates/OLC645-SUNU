@@ -68,6 +68,13 @@ try {
   assert.equal(thief.code, 4001);
   ok('yanlış anahtar reddedildi');
 
+  const notes = (headers) => fetch(`http://127.0.0.1:${PORT}/notlar`, { headers });
+  for (const headers of [{}, { authorization: 'Bearer tahmin' }]) assert.equal((await notes(headers)).status, 403);
+  const script = await notes({ authorization: `Bearer ${KEY}` }).then((r) => r.json());
+  assert.equal(Object.keys(script.notes).length, 14);
+  assert(script.corrections.length > 0);
+  ok('notlar yalnızca anahtarla geldi');
+
   const phones = await Promise.all(Array.from({ length: N }, () => phone()));
   await until(() => boss.last.people.length === N, '60 kişi katıldı');
   assert.equal(new Set(boss.last.people.map((p) => p.seat)).size, N);

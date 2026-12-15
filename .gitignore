@@ -16,4 +16,5 @@ dist/
 
 # Cloudflare local state and secrets
 .wrangler/
+.cloudflare/
 .dev.vars

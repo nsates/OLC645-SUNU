@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CORRECTIONS } from '../src/content/corrections';
-import { NOTES, PLANNED_MINUTES, plannedSeconds } from '../src/content/notes';
+import { NOTES, plannedSeconds } from '../src/content/notes';
 import * as P from '../src/math/probability';
 import { SCENES } from '../src/scenes';
 
@@ -14,10 +14,10 @@ describe('notlar', () => {
   });
 
   it('plan 32 dakika ve sırayla ilerliyor', () => {
-    expect(PLANNED_MINUTES).toBe(32);
-    expect(plannedSeconds(1, 0)).toBe(0);
-    expect(plannedSeconds(2, 0)).toBe(180);
-    const all = SCENES.flatMap((s) => Array.from({ length: s.steps }, (_, i) => plannedSeconds(s.no, i)));
+    expect(plannedSeconds(NOTES, Infinity, 0)).toBe(32 * 60);
+    expect(plannedSeconds(NOTES, 1, 0)).toBe(0);
+    expect(plannedSeconds(NOTES, 2, 0)).toBe(180);
+    const all = SCENES.flatMap((s) => Array.from({ length: s.steps }, (_, i) => plannedSeconds(NOTES, s.no, i)));
     expect(all).toEqual([...all].sort((a, b) => a - b));
   });
 

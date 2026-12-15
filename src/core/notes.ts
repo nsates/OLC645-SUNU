@@ -1,7 +1,8 @@
-import { CORRECTIONS, type Correction } from '../content/corrections';
-import { NOTES, plannedSeconds, type SceneNote } from '../content/notes';
+import type { Correction } from '../content/corrections';
+import { plannedSeconds, type SceneNote } from '../content/notes';
 import { POLLS, type Poll } from '../content/polls';
 import type { LiveHub } from '../live/hub';
+import type { Script } from '../live/protocol';
 import css from '../styles/notlar.css?inline';
 import type { Director } from './director';
 
@@ -28,11 +29,18 @@ export class NotesWindow {
   private popup: Window | null = null;
   private clock: Clock = loadClock();
   private all = false;
+  /** Yayında sunucudan, pencere açıldıktan sonra da gelebilir. */
+  private script: Script | null = null;
 
   constructor(
     private readonly director: Director,
     private readonly live: LiveHub,
+    script: Promise<Script | null>,
   ) {
+    void script.then((s) => {
+      this.script = s;
+      this.render();
+    });
     director.onChange(() => {
       // Süre, kapaktan ilk çıkışta kendiliğinden başlar.
       if (this.clock.since === null && this.clock.spent === 0 && (director.index > 0 || director.step > 0)) this.run(true);
@@ -146,9 +154,10 @@ export class NotesWindow {
     set('[data-clock]', minutes(seconds));
     set('[data-do="run"]', since !== null ? 'Duraklat' : spent > 0 ? 'Sürdür' : 'Başlat');
 
+    if (!this.script) return;
     const { no } = this.director.scene;
-    const planned = plannedSeconds(no, this.director.step);
-    const total = plannedSeconds(Infinity, 0);
+    const planned = plannedSeconds(this.script.notes, no, this.director.step);
+    const total = plannedSeconds(this.script.notes, Infinity, 0);
     const late = seconds - planned;
     const pace = d.querySelector<HTMLElement>('[data-pace]');
     if (pace) {
@@ -168,8 +177,13 @@ export class NotesWindow {
     const main = this.popup && !this.popup.closed ? this.popup.document.querySelector('main') : null;
     const { director } = this;
     if (!main || !director.current) return;
+    if (!this.script) {
+      main.innerHTML = '<p>Notlar yükleniyor…</p>';
+      this.renderLive();
+      return this.tick();
+    }
     const { no, title, steps } = director.scene;
-    const note = NOTES[no]!;
+    const note = this.script.notes[no]!;
     const step = note.steps[director.step]!;
     const open = new Set([...main.querySelectorAll('details[open]')].map((d) => d.querySelector('summary')!.textContent));
     main.innerHTML = `
@@ -182,8 +196,8 @@ export class NotesWindow {
       </section>
       <section class="more">
         <div class="bar"><h2>${this.all ? 'Bütün olası sorular' : 'Bu sahnede sorulabilir'}</h2><button data-do="all">${this.all ? 'Yalnızca bu sahne' : 'Hepsi'}</button></div>
-        ${this.questions(no)}
-        ${this.corrections(no)}
+        ${this.questions(this.script, no)}
+        ${this.corrections(this.script, no)}
       </section>`;
     main.querySelectorAll('details').forEach((d) => (d.open = open.has(d.querySelector('summary')!.textContent)));
     this.renderLive();
@@ -198,16 +212,16 @@ export class NotesWindow {
     return scene ? `Sıradaki sahne: ${scene.no}. ${scene.title}` : 'Son adım.';
   }
 
-  private questions(no: number): string {
-    return Object.entries(NOTES)
+  private questions({ notes }: Script, no: number): string {
+    return Object.entries(notes)
       .filter(([key]) => this.all || Number(key) === no)
       .flatMap(([, n]) => n.questions)
       .map(({ q, a }) => `<details><summary>${q}</summary><p>${a}</p></details>`)
       .join('');
   }
 
-  private corrections(no: number): string {
-    const list = CORRECTIONS.filter((c) => this.all || c.scenes.includes(no));
+  private corrections({ corrections }: Script, no: number): string {
+    const list = corrections.filter((c) => this.all || c.scenes.includes(no));
     if (!list.length) return '';
     const item = (c: Correction): string =>
       `<details><summary>${c.where}</summary><p><b>Kitapta:</b> ${c.book}</p><p><b>Doğrusu:</b> ${c.right}</p><p>${c.why}</p></details>`;

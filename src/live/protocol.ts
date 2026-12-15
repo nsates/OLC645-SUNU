@@ -3,6 +3,8 @@
  * Bu dosya hem tarayıcıda hem worker içinde kullanılır; tarayıcıya özgü bir şey içermez.
  */
 
+import type { Correction } from '../content/corrections';
+import type { SceneNote } from '../content/notes';
 import { isPollId, type PollId } from '../content/polls';
 
 /** Sınıfın o anda ne yaptığı. Her sahne adımı bir etkinlik bildirir. */
@@ -98,3 +100,9 @@ export const sameTopic = (a: Activity, b: Activity): boolean =>
 
 /** Düzgün zar, 0-5. */
 export const rollDie = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! % 6;
+
+/** Sunucunun özel notları. Yayında yalnızca anahtarla, `/notlar` adresinden gelir. */
+export interface Script {
+  notes: Readonly<Record<number, SceneNote>>;
+  corrections: readonly Correction[];
+}

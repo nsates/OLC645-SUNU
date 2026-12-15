@@ -8,6 +8,7 @@ import { NotesWindow } from './core/notes';
 import { Overlay } from './core/overlay';
 import { Stage } from './core/stage';
 import { LiveHub } from './live/hub';
+import { loadScript } from './live/script';
 import { SCENES } from './scenes';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -34,10 +35,11 @@ async function main(): Promise<void> {
   const canvas = $<HTMLCanvasElement>('stage');
   const stage = new Stage(canvas);
   const overlay = new Overlay($('text'), $('pins'));
-  const live = new LiveHub(presenterKey());
+  const key = presenterKey();
+  const live = new LiveHub(key);
   const director = new Director(SCENES, stage, overlay, live, $('page'));
   const hud = new Hud(director, live);
-  const notes = new NotesWindow(director, live);
+  const notes = new NotesWindow(director, live, loadScript(key));
 
   const ray = new Raycaster();
   const aim = (x: number, y: number): Raycaster => {

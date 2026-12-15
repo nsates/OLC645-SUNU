@@ -9,6 +9,7 @@
     "prova": "node scripts/prova.mjs",
     "build": "tsc --noEmit && tsc --noEmit -p worker && vite build",
     "teslim": "tsc --noEmit && vite build --mode cevrimdisi",
+    "yayinla": "npm run build && wrangler build --experimental-new-config --experimental-cf-build-output && cf deploy --prebuilt --secrets-file .env.yayin",
     "test": "vitest run",
     "test:oda": "node scripts/oda-testi.mjs",
     "telefonlar": "node scripts/telefonlar.mjs"
@@ -24,6 +25,7 @@
     "@cloudflare/workers-types": "^5.20261214.1",
     "@types/katex": "^0.16.8",
     "@types/three": "^0.187.0",
+    "cf": "^1.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",

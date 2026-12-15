@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { NOTES } from './src/content/notes.ts';
 
 const page = (file: string): string => resolve(import.meta.dirname, file);
 
@@ -43,11 +44,23 @@ function singleFile(name: string): Plugin {
   };
 }
 
+/** Yayındaki dosyaları herkes okuyabilir. Notlar oraya sızarsa derleme dursun. */
+const privateNotes: Plugin = {
+  name: 'notlar-gizli',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const secret = NOTES[1]!.steps[0]!.say[0]!;
+    for (const f of Object.values(bundle)) {
+      if ((f.type === 'chunk' ? f.code : String(f.source)).includes(secret)) this.error(`Sunucu notları yayına sızdı: ${f.fileName}`);
+    }
+  },
+};
+
 export default defineConfig(({ mode }) => {
   const offline = mode === 'cevrimdisi';
   return {
     css: { postcss: { plugins: [leanFonts] } },
-    plugins: offline ? [singleFile('Sans-Sinavi.html')] : [],
+    plugins: [offline ? singleFile('Sans-Sinavi.html') : privateNotes],
     build: {
       target: 'es2022',
       chunkSizeWarningLimit: 2500,
@@ -63,7 +76,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: true,
-      proxy: { '/ws': { target: 'ws://127.0.0.1:8787', ws: true } },
+      proxy: { '/ws': { target: 'ws://127.0.0.1:8787', ws: true }, '/notlar': 'http://127.0.0.1:8787' },
     },
   };
 });

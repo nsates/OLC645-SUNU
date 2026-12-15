@@ -50,6 +50,7 @@ strong { font-weight: 700; }
 .qr[hidden] { display: none; }
 .qr svg { display: block; width: 100%; height: auto; }
 .url { margin-bottom: 1.2rem; font-weight: 700; font-size: 1.6rem; overflow-wrap: anywhere; }
+.url span { white-space: nowrap; }
 .count { color: var(--graphite-2); font-size: 1.6rem; line-height: 1.5; }
 .count b { font-size: 3rem; font-stretch: 76%; font-weight: 800; color: var(--graphite); font-variant-numeric: tabular-nums; }
 

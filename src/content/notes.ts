@@ -464,12 +464,10 @@ export const NOTES: Readonly<Record<number, SceneNote>> = {
   },
 };
 
-export const PLANNED_MINUTES = Object.values(NOTES).reduce((sum, n) => sum + n.minutes, 0);
-
 /** Verilen sahne ve adıma gelindiğinde planlanan süre, saniye. */
-export function plannedSeconds(no: number, step: number): number {
+export function plannedSeconds(notes: Readonly<Record<number, SceneNote>>, no: number, step: number): number {
   let minutes = 0;
-  for (const [key, note] of Object.entries(NOTES)) {
+  for (const [key, note] of Object.entries(notes)) {
     if (Number(key) < no) minutes += note.minutes;
     else if (Number(key) === no) minutes += (note.minutes * step) / note.steps.length;
   }

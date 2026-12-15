@@ -107,8 +107,9 @@ class Kapak implements SceneInstance {
       this.shownUrl = url;
       overlay.find('.qr').innerHTML = url ? qr(url) : '';
       overlay.find('.qr').hidden = !url;
-      overlay.find('.url').textContent = url
-        ? url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+      // Elle yazılacak adres tireden değil, yalnızca noktadan önce bölünsün.
+      overlay.find('.url').innerHTML = url
+        ? new URL(url).host.replace(/\.?[^.]+/g, '<wbr><span>$&</span>')
         : 'Telefon bağlantısı yok. Sınıf simüle ediliyor.';
     }
   }

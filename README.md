@@ -76,7 +76,7 @@ npm run telefonlar -- 30
 
 ## Sunum günü
 
-1. Sunumu anahtarlı adresten aç. Anahtar adres çubuğundan hemen silinir.
+1. Sunumu `.env.yayin` dosyasındaki anahtarlı adresten aç. Anahtar adres çubuğundan hemen silinir.
 2. `Win` + `P` ile ekranı genişlet, `N` ile notları aç, notları kendi ekranında bırak.
 3. Sağ altta telefon sayısı yazmalı. Provadan kalan kişi varsa `R` ile sıfırla.
 4. Notlarda "Süreyi sıfırla"ya bas, sunumda `F` ile tam ekrana geç.
@@ -88,34 +88,44 @@ npm run telefonlar -- 30
 
 **Süre azalırsa:** 12. sahne bütünüyle atlanabilir (`Shift` + `→`). 6. ve 14. sahneyi kısaltma önerileri notlarda.
 
-## Yayına alma (Cloudflare)
+## Yayın (Cloudflare)
 
-Henüz yapılmadı. Cloudflare hesabı gerekir.
+Sunum yayında:
 
-```powershell
-npx wrangler login
-```
+- Telefonlar: <https://sans-sinavi.nsates.workers.dev>
+- Sunum: anahtarlı adres `.env.yayin` dosyasının ikinci satırında yazar. Git bu dosyayı yok sayar; kimseyle paylaşma.
 
-```powershell
-npm run build
-```
+Değişiklikten sonra yeniden yayınlamak için:
 
 ```powershell
-npx wrangler deploy
+npm run yayinla
 ```
+
+Bilgisayar `cf` ile oturum açmış olmalı. Açık değilse:
 
 ```powershell
-npx wrangler secret put PRESENTER_KEY
+cf auth login
 ```
 
-Son komut sunucu anahtarını sorar. Uzun, yalnızca harf ve rakamdan oluşan bir anahtar seç ve bu depoya yazma. Anahtar tanımlanmadan kimse sunumu yönetemez.
+Ders sırasında yeniden yayın yapma, bağlı telefonlar kopabilir.
 
-- Telefonlar: `https://<adres>/`
-- Sunum: `https://<adres>/sunum#k=<anahtar>`
+**Anahtarı değiştirmek için** `.env.yayin` içinde iki yere de uzun, yalnızca harf ve rakamdan oluşan yeni bir anahtar yaz, sonra yeniden yayınla.
+
+**Sınırlar** (Cloudflare ücretsiz plan, Aralık 2026): günde 100.000 istek. Sayfa dosyaları sayılmaz, telefonların gönderdiği 20 mesaj 1 istek sayılır. Bir sınıf bunun çok altında kalır. Sınır aşılırsa ücret çıkmaz, oda gece yarısına (UTC) kadar hata verir; sunum `S` ile simülasyonla sürer.
+
+**Yayından kaldırmak için:**
+
+```powershell
+cf workers delete sans-sinavi
+```
+
+Yayın ayarları `cloudflare.config.ts` içinde, yerel provanınkiler `wrangler.jsonc` içindedir.
 
 ## Gizlilik
 
 Telefonlardan ad ya da numara istenmez. Odada yalnızca rastgele bir kimlik ve verilen cevaplar durur; `R` hepsini siler. Sunumdan sonra sıfırlamayı unutma.
+
+Yayındaki dosyaları herkes okuyabilir. Bu yüzden özel notların oraya girmez, yalnızca anahtarla açılan sunuma sunucudan gelir. Çevrimdışı kopyada ise notlar dosyanın içindedir.
 
 ## Geliştirme
 
@@ -124,6 +134,7 @@ Telefonlardan ad ya da numara istenmez. Odada yalnızca rastgele bir kimlik ve v
 | `npm run dev` | Canlı geliştirme, yalnızca bu bilgisayarda |
 | `npm run teslim` | Çevrimdışı kopyayı yeniden üretir. Her değişiklikten sonra çalıştır. |
 | `npm run build` | Yayın dosyalarını `dist/` içine üretir |
+| `npm run yayinla` | Derler ve Cloudflare'de yayınlar |
 | `npm test` | Ekrandaki sayıları ve notları sınar |
 | `npm run test:oda` | Odayı 60 sahte telefonla sınar |
 

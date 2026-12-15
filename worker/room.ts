@@ -232,7 +232,7 @@ export class Room extends DurableObject<Env> {
   }
 }
 
-async function sameSecret(a: string, b: string): Promise<boolean> {
+export async function sameSecret(a: string, b: string): Promise<boolean> {
   const digest = (s: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   const [x, y] = await Promise.all([digest(a), digest(b)]);
   return crypto.subtle.timingSafeEqual(x, y);

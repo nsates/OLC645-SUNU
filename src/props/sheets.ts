@@ -155,8 +155,10 @@ function sheetMaterial(): MeshStandardMaterial {
               float d = length(p - vec2(LEFT + (col + .5) * COL, y));
               ink = max(ink, .55 * (1. - smoothstep(.007, .007 + aa * 1.6, abs(d - R))));
               if (col == chosen && row < vPaper.w) ink = max(ink, 1. - smoothstep(R - aa, R + aa, d));
-              if (col == right) pen = graded * (1. - smoothstep(.009, .009 + aa * 1.6, abs(d - R - .019)));
             }
+            // Kırmızı halka sütundan geniştir; sütuna göre değil, doğru şıkkın merkezine göre çizilir, yoksa yanları kesilir.
+            float ring = length(p - vec2(LEFT + (right + .5) * COL, y)) - R - .019;
+            pen = graded * (1. - smoothstep(.009, .009 + aa * 1.6, abs(ring)));
             vec2 m = p - vec2(.19, y);
             float mark = chosen == right
               ? min(seg(m, vec2(-.045, -.005), vec2(-.015, -.045)), seg(m, vec2(-.015, -.045), vec2(.05, .055)))

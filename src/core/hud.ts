@@ -61,6 +61,15 @@ export class Hud {
     $<HTMLDialogElement>('reset').showModal();
   }
 
+  /** Ok tuşları sıfırlama penceresinin düğmeleri arasında gezdirir. Uçta durur, başa sarmaz. */
+  moveReset(step: 1 | -1): void {
+    const buttons = [...$('reset').querySelectorAll('button')];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    // Odak pencerenin boş yerindeyse güvenli seçenekten, Vazgeç'ten başlar.
+    const to = at < 0 ? buttons.length - 1 : at + step;
+    buttons[to]?.focus();
+  }
+
   toggleCurtain(): void {
     $('curtain').classList.toggle('on');
   }

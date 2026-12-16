@@ -17,6 +17,7 @@ interface Deps {
 
 const ADD_COUNT = 5;
 const CLICK_SLOP = 6;
+const ARROWS: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /** Klavye, sunum kumandası (PageUp/PageDown) ve fare. */
 export function bindInput({ canvas, rig, director, live, hud, notes, aim }: Deps): void {
@@ -52,13 +53,18 @@ export function bindInput({ canvas, rig, director, live, hud, notes, aim }: Deps
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const action = keys[key];
-    if (!action) return;
     const open = document.querySelector('dialog[open]');
     if (open) {
       // Açık pencere varken yalnızca onu açan tuş çalışır; boşluk pencerenin düğmesine gider.
-      if ((open.id === 'map' && key === 'g') || (open.id === 'help' && key === 'h')) action();
+      if ((open.id === 'map' && key === 'g') || (open.id === 'help' && key === 'h')) action?.();
+      const step = ARROWS[key];
+      if (open.id === 'reset' && step) {
+        e.preventDefault();
+        hud.moveReset(step);
+      }
       return;
     }
+    if (!action) return;
     e.preventDefault();
     if (e.shiftKey && (key === 'ArrowRight' || key === 'ArrowLeft')) director.skip(key === 'ArrowRight' ? 1 : -1);
     else action();

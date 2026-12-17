@@ -8,6 +8,8 @@ tags:
   - beklenen-deger
 ---
 
+Baykul, Y. ve Güzeller, C. O. (2020). Sosyal bilimler için istatistik: SPSS uygulamalı (6. bs.). Pegem Akademi. https://doi.org/10.14527/9786053644644
+
 # 7. Bölüm: Olasılık
 
 > [!abstract] Bu Bölümde Kazanılması Beklenen Bilgi ve Beceriler

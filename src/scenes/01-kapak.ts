@@ -26,7 +26,7 @@ const html = `
   <header class="cover" data-on="0">
     <h1>Şans<br />Sınavı</h1>
     <p class="topic">Olasılık</p>
-    <p class="who"><strong>Enes Miraç Ateş</strong><br />
+    <p class="who"><strong>Enes Miraç Ateş, Bensu Karacan</strong><br />
       OLC 645 Eğitim İstatistiği, Prof. Dr. Nuri Doğan<br />
       Hacettepe Üniversitesi<br />Eğitimde Ölçme ve Değerlendirme</p>
   </header>

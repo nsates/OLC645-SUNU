@@ -3,6 +3,7 @@
 | Nitelik Kategorisi | Nitelik Değeri                  |
 | ------------------ | ------------------------------- |
 | İsmim              | Enes Miraç ATEŞ                 |
+| Sunu Ortağım       | Bensu KARACAN                   |
 | Üniversite         | Hacettepe Üniversitesi          |
 | Kademe             | Tezli Yüksek Lisans             |
 | Bölüm              | Eğitimde Ölçme ve Değerlendirme |

@@ -2,7 +2,7 @@
 
 ## Context
 
-Enes Miraç Ateş presents "Olasılık" alone in Eğitim İstatistiği (Prof. Dr. Nuri Doğan), in a 30-40 min slot. Peers score it on preparation, mastery, examples, thought-provoking questions, answering questions and flow. `AGENTS.md` asks for a very creative, highly interactive presentation using three.js or similar, based only on `SOURCES/Olasılık.md`.
+Enes Miraç Ateş and Bensu Karacan present "Olasılık" together in Eğitim İstatistiği (Prof. Dr. Nuri Doğan), in a 30-40 min slot. Peers score it on preparation, mastery, examples, thought-provoking questions, answering questions and flow. `AGENTS.md` asks for a very creative, highly interactive presentation using three.js or similar, based only on `SOURCES/Olasılık.md`.
 
 The repo holds only the brief and sources. `README.md` describes an earlier "Olasılık Gözlemevi" build whose code is not here, so this is built from scratch and the README is rewritten.
 

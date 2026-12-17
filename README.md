@@ -1,6 +1,6 @@
 # Şans Sınavı
 
-Olasılık konusunda etkileşimli 3B sunu. OLC 645 Eğitim İstatistiği, Prof. Dr. Nuri Doğan. Hazırlayan: Enes Miraç Ateş.
+Olasılık konusunda etkileşimli 3B sunu. OLC 645 Eğitim İstatistiği, Prof. Dr. Nuri Doğan. Hazırlayanlar: Enes Miraç Ateş, Bensu Karacan.
 
 **Soru:** Hiç çalışmadan bu sınavı geçebilir miyim? Sınıf, soru metni olmayan 5 soruluk bir sınava telefonundan girer. Puanlar mühürlenir. Her kavram cevabın bir parçasını verir, sonunda sınıfın gerçek puanları kuramın üstüne düşer.
 

@@ -175,6 +175,9 @@ export const NOTES: Readonly<Record<number, SceneNote>> = {
     steps: [
       { say: ['Tek soruda 4 farklı kâğıt var. Bir soru daha eklersek?'] },
       { say: ['Her dal dörde ayrıldı: 4 çarpı 4, 16. Beş soruda kaç olur, tahmin?'] },
+      { say: ['Üçüncü soru: her kâğıt yine dörde ayrılır, 64.'], act: 'Soldaki çubuklara dikkat çek: her adımda dört katı.' },
+      { say: ['Dördüncü soru: 256. Kâğıtlar artık küçücük, sığmıyorlar.'] },
+      { say: ['Beşinci soru: 1024. Tahminler tuttu mu?'], act: 'En alttaki çubuğu 16 ile karşılaştır.' },
       {
         say: ['1024 farklı cevap kâğıdı. Az önce her biriniz bunlardan birini doldurdunuz.', 'Üçüncü parçamız: örnek uzayımızın büyüklüğü 1024.'],
         act: 'Fareyi duvarda gezdir, kâğıtlar öne gelsin.',

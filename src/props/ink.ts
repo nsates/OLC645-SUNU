@@ -32,6 +32,18 @@ export class InkLines {
     this.segments.forEach(([a, b], i) => p.lerpVectors(a, b, amount).toArray(data.array, i * 6 + 3));
     data.needsUpdate = true;
   }
+
+  /** Her çizgi kendi ilerlemesiyle; `fade` bütün çizgilerin görünürlüğü. */
+  growEach(amount: (i: number) => number, fade: number): void {
+    this.grown = -1;
+    this.mesh.visible = fade > 0.001;
+    if (!this.mesh.visible) return;
+    this.material.opacity = fade;
+    const { data } = this.geometry.attributes.instanceEnd as unknown as { data: { array: Float32Array; needsUpdate: boolean } };
+    const p = new Vector3();
+    this.segments.forEach(([a, b], i) => p.lerpVectors(a, b, amount(i)).toArray(data.array, i * 6 + 3));
+    data.needsUpdate = true;
+  }
 }
 
 /** Kutunun on iki kenarı; tabanı y = 0'da. */

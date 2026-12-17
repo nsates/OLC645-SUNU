@@ -173,6 +173,17 @@ dialog h2 { font-size: 2.8rem; margin-bottom: 1.6rem; }
 .pair { display: flex; gap: 2.4rem; }
 .pair .formula { font-size: 2.2rem; white-space: nowrap; }
 
+/* ---------- Çarpma ilkesi ---------- */
+
+.column.tree { bottom: 17rem; }
+.ladder { position: absolute; left: 5.5rem; bottom: 6.2rem; width: 37rem; list-style: none; display: grid; gap: 0.35rem; }
+.ladder li { display: grid; grid-template-columns: 5.4rem 1fr; align-items: center; gap: 1rem; height: 1.9rem; color: var(--graphite-3); }
+.ladder b { justify-self: end; font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; transition: color 0.4s, font-size 0.4s; }
+.ladder i { display: block; justify-self: start; height: 1.1rem; min-width: 0.12rem; background: var(--graphite-3); transition: background 0.4s; }
+.ladder li.now { color: var(--graphite); }
+.ladder li.now b { color: var(--red); font-size: 2rem; }
+.ladder li.now i { background: var(--red); }
+
 /* ---------- Sahne 12-14 ---------- */
 
 .tick { transform: translate(-50%, 0); font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -19,12 +19,12 @@ export const TAG = { w: 1.5, h: 0.68 } as const;
 const GRID = 8;
 const CELL = { w: 256, h: 116 };
 
-/** Üzerinde bir sıralama yazan küçük kâğıtlar. +z yönüne bakar. */
+/** Üzerinde bir sıralama yazan küçük kâğıtlar; her kâğıtta birkaç ad yan yana. +z yönüne bakar. */
 export class Tags {
   readonly mesh: InstancedMesh;
   private readonly dummy = new Object3D();
 
-  constructor(texts: readonly string[]) {
+  constructor(texts: readonly (readonly string[])[]) {
     const rows = Math.ceil(texts.length / GRID);
     const geometry = new PlaneGeometry(TAG.w, TAG.h);
     const cells = texts.flatMap((_, i) => [(i % GRID) / GRID, 1 - (Math.floor(i / GRID) + 1) / rows]);
@@ -62,18 +62,20 @@ export class Tags {
   }
 }
 
-function atlas(texts: readonly string[], rows: number): CanvasTexture {
+function atlas(texts: readonly (readonly string[])[], rows: number): CanvasTexture {
   return printed(GRID * CELL.w, rows * CELL.h, (c, w, h) => {
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, w, h);
     c.fillStyle = '#2b2d31';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
+    // Adlar arasında nokta: "IV III" ile "IVI II" karışmasın. Tüm kâğıtlarda aynı boy, en uzunu sığacak kadar.
+    const lines = texts.map((t) => t.join(' · '));
     c.font = font(800, 84);
-    texts.forEach((text, i) => {
-      const x = (i % GRID) * CELL.w;
-      const y = Math.floor(i / GRID) * CELL.h;
-      [...text].forEach((ch, j) => c.fillText(ch, x + CELL.w * (0.25 + j * 0.25), y + CELL.h * 0.54));
+    const widest = Math.max(...lines.map((t) => c.measureText(t).width));
+    c.font = font(800, Math.min(84, Math.floor((84 * CELL.w * 0.86) / widest)));
+    lines.forEach((line, i) => {
+      c.fillText(line, (i % GRID) * CELL.w + CELL.w / 2, Math.floor(i / GRID) * CELL.h + CELL.h * 0.54);
     });
   });
 }

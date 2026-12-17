@@ -201,7 +201,7 @@ export const NOTES: Readonly<Record<number, SceneNote>> = {
       { say: ['İlk yer için 5 seçenek vardı.'], act: 'Sıradaki otomobili de sınıfa seçtir.' },
       { say: ['Giden otomobil geri gelmiyor, ikinci yer için 4 seçenek kaldı.'] },
       { say: ['Üçüncü yer için 3. Çarpma ilkesi: 5 · 4 · 3 = 60.'] },
-      { say: ['60 sıralamanın hepsi burada. ABC ile ACB ayrı sayılıyor, çünkü yerler farklı (7.9).', 'Bu duvarı aklınızda tutun.'] },
+      { say: ['60 sıralamanın hepsi burada. I·II·III ile I·III·II ayrı sayılıyor, çünkü yerler farklı (7.9).', 'Bu duvarı aklınızda tutun.'] },
     ],
     questions: [
       {
@@ -222,7 +222,7 @@ export const NOTES: Readonly<Record<number, SceneNote>> = {
         say: ['Otomobilleri unutun. 5 sorudan 3’ünü doğru yaptınız. Hangi üçü olduğunu sayıyoruz.', 'Sıra önemli mi? Oylayın.'],
         act: 'Aydınlık altı etikete dikkat çek.',
       },
-      { say: ['1, 2 ve 3. soruları doğru yaptıysam hangisini önce yaptığım fark etmez.', 'Bu altı sıralama tek bir grup.'] },
+      { say: ['I, II ve III. soruları doğru yaptıysam hangisini önce yaptığım fark etmez.', 'Bu altı sıralama tek bir grup.'] },
       { say: ['Her grubu 3! = 6 kez saymıştık. 60 bölü 6, 10 grup (7.10).'] },
       { say: ['Dördüncü parçamız: tam 3 doğru, 10 farklı biçimde olabilir.', 'Bu 10’u iki sahne sonra kullanacağız.'] },
     ],

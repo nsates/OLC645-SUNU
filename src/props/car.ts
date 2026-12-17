@@ -55,6 +55,8 @@ export function car(index: number, name: string): Group {
       map: printed(192, 192, (c, w, h) => {
         c.fillStyle = letter;
         c.font = font(800, 170);
+        const fit = Math.min(1, (w * 0.86) / c.measureText(name).width);
+        c.font = font(800, Math.floor(170 * fit));
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.fillText(name, w / 2, h / 2 + 10);

@@ -16,9 +16,10 @@ export const permutasyon: SceneDefinition = {
   enter: (ctx) => new Permutasyon(ctx),
 };
 
-export const CARS = ['A', 'B', 'C', 'D', 'E'];
+/** Roma rakamları: sahne 7'de bunlar soru numarası olur, A-D şıklarıyla karışmaz. */
+export const CARS = ['I', 'II', 'III', 'IV', 'V'];
 export const PLACES = 3;
-export const ORDERS = arrangements(CARS, PLACES).map((o) => o.join(''));
+export const ORDERS = arrangements(CARS, PLACES);
 const COUNT = permutations(CARS.length, PLACES);
 
 /** Her yerde kaç seçenek kaldı: 5, 4, 3 */
@@ -115,7 +116,7 @@ class Permutasyon implements SceneInstance {
     );
     const want = Math.min(step, PLACES);
     while (this.parked.length > want) this.parked.pop();
-    // Tıklanmadan ilerlenirse sıradaki varsayılan otomobil girer: C, A, E.
+    // Tıklanmadan ilerlenirse sıradaki varsayılan otomobil girer: III, I, V.
     for (const i of [2, 0, 4, 1, 3]) if (this.parked.length < want && !this.parked.includes(i)) this.parked.push(i);
     this.drive(animate, listing);
     gsap.to(this.t, { tags: listing ? 1 : 0, duration: animate ? (listing ? 2 : 0.6) : 0, delay: animate && listing ? 0.5 : 0, ease: 'none', overwrite: true });

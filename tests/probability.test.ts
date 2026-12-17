@@ -54,14 +54,15 @@ describe('hesaplama kuralları', () => {
 });
 
 describe('listeler formüllerle aynı sayıda', () => {
-  const cars = ['A', 'B', 'C', 'D', 'E'];
+  const cars = ['I', 'II', 'III', 'IV', 'V'];
+  const key = (x: string[]): string => x.map((n) => cars.indexOf(n)).sort().join();
   it('60 farklı sıralama, 10 farklı grup, her grupta 6 sıralama', () => {
-    const orders = P.arrangements(cars, 3).map((x) => x.join(''));
-    const groups = P.selections(cars, 3).map((x) => x.join(''));
+    const orders = P.arrangements(cars, 3).map((x) => x.join('-'));
+    const groups = P.selections(cars, 3).map(key);
     expect(new Set(orders).size).toBe(60);
     expect(new Set(groups).size).toBe(10);
     for (const g of groups) {
-      expect(orders.filter((o) => [...o].sort().join('') === g)).toHaveLength(P.factorial(3));
+      expect(orders.filter((o) => key(o.split('-')) === g)).toHaveLength(P.factorial(3));
     }
   });
 });

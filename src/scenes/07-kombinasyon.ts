@@ -18,20 +18,22 @@ export const kombinasyon: SceneDefinition = {
   enter: (ctx) => new Kombinasyon(ctx),
 };
 
-const GROUPS = selections(CARS, PLACES).map((g) => g.join(''));
+const GROUPS = selections(CARS, PLACES);
 const N = permutations(CARS.length, PLACES);
 const SAME = factorial(PLACES);
 const COUNT = combinations(CARS.length, PLACES);
-/** İzlenen grup: aynı üç harfin altı sıralaması */
-const SAMPLE = GROUPS[0]!;
-const groupOf = (order: string): number => GROUPS.indexOf([...order].sort().join(''));
+/** İzlenen grup: aynı üç sorunun altı sıralaması */
+const SAMPLE = 0;
+const key = (names: readonly string[]): string => names.map((n) => CARS.indexOf(n)).sort().join();
+const KEYS = GROUPS.map(key);
+const groupOf = (order: readonly string[]): number => KEYS.indexOf(key(order));
 
 const html = `
   <section class="column" data-on="0-1">
     <h2>Sıra önemli mi?</h2>
     <p>5 sorudan 3’ünü doğru yaptın. Hangi üçü olduğunu sayıyoruz.</p>
     <div data-poll></div>
-    <p data-on="1">${ORDERS.filter((o) => groupOf(o) === 0).join(', ')}: altısı da aynı üç soru.</p>
+    <p data-on="1">${ORDERS.filter((o) => groupOf(o) === SAMPLE).map((o) => o.join('·')).join(', ')}: altısı da aynı üç soru.</p>
   </section>
   <section class="column" data-on="2">
     <h2>${N} sıralama, ${COUNT} grup</h2>
@@ -43,7 +45,7 @@ const html = `
   <section class="column" data-on="3">
     <h2>Hangi 3 soru doğru? ${COUNT} farklı yol</h2>
     <p class="formula">${tex(`C_3^5 = \\frac{5!}{3! \\cdot 2!} = ${COUNT}`)}</p>
-    <p>Harflerin yerine soru numarası koy: tam 3 doğru yapan biri, bu ${COUNT} örüntüden birine sahiptir.</p>
+    <p>Roma rakamları soru numaraları: tam 3 doğru yapan biri, bu ${COUNT} örüntüden birine sahiptir.</p>
     <p class="hint">Bu ${COUNT}’u birazdan kullanacağız.</p>
   </section>`;
 
@@ -66,7 +68,7 @@ class Kombinasyon implements SceneInstance {
     const { overlay, group, rig } = ctx;
     overlay.mount(html);
     this.poll = new PollPanel(overlay.find('[data-poll]'), 'sira');
-    // Her gruba bir kâğıt: gruptaki harflerin soruları doğru, diğerleri yanlış.
+    // Her gruba bir kâğıt: gruptaki numaraların soruları doğru, diğerleri yanlış.
     this.sheets = new Sheets(
       GROUPS.map((g) => ({
         key: codeFromSheet(KEY),
@@ -77,7 +79,7 @@ class Kombinasyon implements SceneInstance {
     GROUPS.forEach((_, g) => this.sheets.setGrade(g, 1));
     group.add(this.tags.mesh, this.sheets.mesh);
     this.names = GROUPS.map((g, i) => {
-      const l = overlay.label('plain-note', tex(`\\{${[...g].join(', ')}\\}`));
+      const l = overlay.label('plain-note', tex(`\\{${g.map((n) => `\\mathrm{${n}}`).join(', ')}\\}`));
       l.at.copy(groupSpot(i)).add(new Vector3(0, -2.0, 0));
       return l;
     });
@@ -123,7 +125,7 @@ class Kombinasyon implements SceneInstance {
       this.at.z += Math.sin(Math.PI * u) * 2 + level * 0.03 * u;
       this.tilt.set(0, 0, t.stack * (level - 2.5) * 0.05);
       this.turn.setFromEuler(this.tilt);
-      const focus = o.length > 0 && groupOf(o) === GROUPS.indexOf(SAMPLE);
+      const focus = groupOf(o) === SAMPLE;
       const scale = MathUtils.lerp(1, 0.84 + t.stack * 0.3, u) * (focus ? 1 + t.focus * 0.06 : 1);
       this.tags.place(i, this.at, this.turn, scale * (1 - MathUtils.smoothstep(t.sheets, 0, 0.4)));
       this.tint.copy(PALETTE.paper);
